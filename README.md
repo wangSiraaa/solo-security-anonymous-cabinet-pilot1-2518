@@ -173,6 +173,42 @@ python3 -m anon_station write --state "$STATE" \
 
 如果另一个请求已在文件锁内先占了唯一格，这里会返回 `FULL_AT_FIRST_SEGMENT`；此前的凭单不是席位。
 
+## 制作台（production_desk）：回执“全件已签”不等于同出一处
+
+上传柜的 `delivered` 只证明**每一单各自**完成了最终签收；两张独立单即使文字完全相同，也不会因此变成同一部练习。制作台只从 `deliveries/` 里**已签收**的成件导入，并为实际签交的每段建立可核记录：
+
+- **可核作品（work）**：一次签收成件 = 一个 work（`WORK-<rid>`），带来源 rid、成件 `sha256`、签收人。
+- **顺序（index）**：每段成为一个 clip（`WORK-<rid>.C00…`），保留它在原件中的序号。
+- **受托剪读范围（entrusted_range）**：记录该段在拼接原件中的累计字节起止，剪读不能越过受托范围。
+- **迟到真段定位**：`locate --data ...` 按内容哈希找回原件；同一段文字若来自两张独立单，会列出**两个**独立条目，绝不按显示名合并。
+- 重新导入同一成件是幂等确认（`idempotent=true`），不会产生第二个 work。
+
+### 节目、成品与真正播放入口
+
+`create-program` 固定三件事：**允许的来源作品**、**输出模式**（`segmented`/`whole`）、**校对工位**列表。
+
+- `build`/`blend` 交出能按顺序播放的片段清单（`clip_ids`/`blocks`）和**模拟画面**（每帧一段短字符串，外加不超过 4×4 的小图格）。
+- 开头同名而出处不同的材料被挡在不适用的成品外：同一成品里选中的片段若共用开头名却落到多个来源 work，返回 `PROVENANCE_BLOCKED`（退出码 9），文字逐字相同也不放行。
+- 获准的两段可用 `blend` 办成一次拼读（一次有序阅读）。
+- 每个校对工位都通过 `proof` 后成品才 `proofed`；之后还要对具体终端 `grant` 才能播放。
+- `play` 是**唯一真正播放入口**，每次都重新核对：来源仍被批准、已过全部校对、终端代际支持该输出模式、持有播放授权；任一不满足返回 `PLAYBACK_DENIED`（退出码 10）并给出 `reason`。
+- `change-source` 只换节目侧批准的来路：既有成品保留其片段，但来路被收回后播放入口立即以 `origin_revoked` 拒绝；重新批准后无需重建即可再播。
+- `revoke-playback` 只收回**某一台终端**对某成品的播放权限，其他终端不受影响；变化同样只在 `play` 入口核验。
+- 每个成品带 `version_sha256`（由节目、模式、有序片段哈希与补片决定）；补片后是新版本，旧版本与旧授权保持不变。
+
+### 补片通道：一场只收一次，旧机/新机各取所能
+
+- `accept-patch` 对一个节目会话**至多接受一段**相邻可选讲解；第二段返回 `PATCH_ALREADY_ACCEPTED`（退出码 11）。
+- 旧机（`legacy`）只有 `whole` 读法（读整片/整张兼容片）；新机（`modern`）另有 `segmented` 读法。
+- 二选一交付可播短课（见 `baseline_checks/lesson_delivery.py`，两法都实际产出并核验）：
+  - **办法 A**：为旧机赶制一份已校对的 `whole` 兼容短课片，旧机经 `play` 可播；
+  - **办法 B**：在台上拼已证短课并 `--include-patch` 尽量兑现附讲（`segmented`），新机可播三段；旧机即使被授权也因 `mode_unsupported` 读不了分段片。
+
+```bash
+python3 baseline_checks/provenance_desk.py   # 同名异源拦截、拼读、来路/授权经播放入口核变化、补片一次
+python3 baseline_checks/lesson_delivery.py   # 旧机整片 / 新机分段、补片一次与可核版本
+```
+
 ## 测试
 
 ```bash
@@ -191,6 +227,17 @@ anon_station/
 ├── store.py        # 文件锁、原子 JSON、本地状态初始化
 ├── security.py     # HMAC token、指纹、0600 私钥/领位条
 └── errors.py
+production_desk/
+├── cli.py          # 制作台命令层（desk-init/import/locate/program/build/blend/proof/grant/play/...）
+├── registry.py     # 已签收成件导入、可核 work/clip/剪读范围、迟到段定位、终端注册
+├── production.py   # 节目规则、同名异源拦截、成品与模拟画面、校对、授权与真正播放入口、补片
+├── store.py        # 制作台文件锁与原子 JSON
+└── errors.py
+baseline_checks/
+├── transfer.py            # 正常换线续写同一张领位条并真正交付
+├── occupancy.py           # 半件占格直到 reap
+├── provenance_desk.py     # 全件已签≠同源；同名异源拦截、拼读、来路/授权、补片一次
+└── lesson_delivery.py     # 旧机整片/新机分段、补片通道与可核版本
 demo.py             # 题目情景的端到端断言演示
-tests/              # unittest 行为与并发测试
+tests/              # unittest 行为、并发与制作台测试
 ```
