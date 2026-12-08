@@ -1,0 +1,9 @@
+The pending half keeps the cell until reap; a second ordinary reservation can then start.
+EXIT=0
+=== provenance ===
+date: 2026-12-07T19:40:29Z
+main worktree: /workspace @ f2dbbd8fd4d3c6f04a90773154d0e3cf0dc92bac (1 dirty entries)
+evidence worktree: /tmp/old-evidence-worktree @ f2dbbd8fd4d3c6f04a90773154d0e3cf0dc92bac branch old-evidence-run
+occupancy.py sha256: 2d467e3346d0237e308bdd7823f7caf88b218d03a29e3b81665c939ec327c1be
+anon_station/service.py sha256: 3772fc2dc985a3eba32bad923fcc36bf68eb62d9b3fe10bc9560c21f7eadfc32
+package loaded from: /tmp/old-evidence-worktree/anon_station/__init__.py

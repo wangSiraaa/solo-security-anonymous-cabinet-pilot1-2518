@@ -1,0 +1,45 @@
+{
+  "chosen_path": "club-pinned-shares",
+  "synthetic_clubs": {
+    "jia": [
+      "qingyan",
+      "青檐影像社"
+    ],
+    "yi": [
+      "baita",
+      "白塔胶片社"
+    ]
+  },
+  "timeline_utc": {
+    "T0_announce": "2026-12-12 08:00:00 UTC",
+    "jia_signed_W1": "2026-12-12 08:10:00 UTC",
+    "jia_half_2_of_3": "2026-12-12 08:28:20 UTC",
+    "yi_gets_W2": "2026-12-12 09:05:00 UTC",
+    "yi_delivered_W2": "2026-12-12 09:11:40 UTC",
+    "public_battery": "2026-12-12 09:18:20 UTC",
+    "jia_half_deadline": "2026-12-12 09:25:00 UTC",
+    "cutoff": "2026-12-12 10:00:00 UTC"
+  },
+  "answer": {
+    "yi_gets_cell": "W2",
+    "yi_gets_at": "2026-12-12 09:05:00 UTC",
+    "yi_window": "WIN-2 (09:00-09:30 UTC, before 10:00 cutoff)",
+    "jia_hold_cell": "W1",
+    "jia_hold_valid_at_battery": true,
+    "jia_half_missing": [
+      2
+    ],
+    "late_extra_cell": "L1 (opened by PN-1 announcement)",
+    "public_cannot_attribute_half": true,
+    "swap_public_traces_identical": true
+  },
+  "checks_passed": 49,
+  "artifacts": [
+    "shared-run/reap-branch.json",
+    "shared-run/b-gets-w2.json",
+    "shared-run/swap-report.json",
+    "shared-run/swap-verdict.json",
+    "shared-run/public-battery-summary.json",
+    "shared-run/public-trace-battery.json"
+  ]
+}

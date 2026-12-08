@@ -1,0 +1,16 @@
+{
+  "cabinet_sha256": "85d7f6430022b6463f765ad8374b6f02b6f063f1e058cde6ebd4731d312ccda5",
+  "cabinet_bytes_unchanged": true,
+  "public_traces_identical": true,
+  "order_independent": true,
+  "leaks": [],
+  "inference": "indeterminate",
+  "possible_half_owners": [
+    "baita",
+    "qingyan"
+  ],
+  "affiliation_change": {
+    "from_club": "qingyan",
+    "to_club": "baita"
+  }
+}

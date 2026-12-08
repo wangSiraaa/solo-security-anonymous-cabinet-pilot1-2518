@@ -194,3 +194,35 @@ anon_station/
 demo.py             # 题目情景的端到端断言演示
 tests/              # unittest 行为与并发测试
 ```
+
+## 两社团共享上报柜 + 独立预约台（新增层）
+
+在原柜之外新增了一层**分区收件柜 + 独立预约台 + 分离的可观察层**，处理
+“两家合成社团共享上报柜，公告可用格不得透露谁在等最后一段”的情景。原
+`anon_station/` 代码保持零改动；完整设计、时间线、换籍隐私审计与证据索引见
+[`SHARED_DESK.md`](SHARED_DESK.md)。
+
+```bash
+./shared_demo.sh                 # 49 项断言的端到端情景（两家用同一个 report 入口）
+python3 -m unittest discover -s tests -v   # 原 8 + 新增 13，共 21 个测试
+```
+
+要点：
+
+- 合成社团 **青檐影像社（甲，已签预约保留 W1，写到 2/3 欠最后一段）** 与
+  **白塔胶片社（乙，普通件在 WIN-2 窗口 2026-12-12 09:05:00 UTC 真正取得 W2
+  并交付）**；公告 PN-1 后晚件区额外启用 L1。
+- `shared_desk/cabinet.py` 是新增收件柜（分区真实容量、已承诺留位、到期状态
+  依据），**不认识社团**；`shared_desk/desk.py` 是独立预约台（资格、按场保证、
+  公示窗口、真签预约、保留/释放份额、`order_id↔club` 机密映射）。
+- `shared_desk/views.py` 的公开看板/公示是只读柜况与公告的纯投影，不含任何
+  社团字段；社团自查只返回本社诚实结果；只有持值班凭证的 `duty console`
+  能看到“谁在补件”。
+- `shared_desk/privacy.py` 在副本上做“只改预约席所属社团、cabinet.json 字节
+  不变”的换籍实验：连查/查询次序/多条公示/接单说明构成的公共轨迹前后逐字节
+  相同、泄漏扫描 0 命中、旁观者推断仍为两家皆可能（判决见
+  `evidence/05-swap-verdict.json`）。
+- 旧占格用例已先在 git worktree（`/tmp/old-evidence-worktree` @ `f2dbbd8`，
+  分支 `old-evidence-run`）独自跑过，记录在 `evidence/01-old-occupancy-worktree.log`；
+  情景分支 R 还用未改动的原柜复现“半件占格 → 到期一次正常 reap → 新单接格”
+  （`evidence/06-reap-branch.json`）。

@@ -1,0 +1,12 @@
+{
+  "club": "白塔胶片社",
+  "club_id": "baita",
+  "at_epoch": 1797066300,
+  "at_utc": "2026-12-12 09:05:00 UTC",
+  "window": "WIN-2",
+  "window_range_utc": "09:00:00–09:30:00 UTC",
+  "zone": "west",
+  "cell": "W2",
+  "order_id": "ORD-6FEB5252",
+  "entry": "python3 -m shared_desk report ask (same entry as 甲)"
+}

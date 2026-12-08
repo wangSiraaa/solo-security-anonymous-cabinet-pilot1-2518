@@ -1,0 +1,33 @@
+{
+  "at_epoch": 1797067100,
+  "at_utc": "2026-12-12 09:18:20 UTC",
+  "repeat_boards_identical": true,
+  "order_independent": true,
+  "notice_count": 3,
+  "leaks": [],
+  "w1_public_state": {
+    "state": "writing",
+    "progress": {
+      "segments_received": 2,
+      "segments_total": 3,
+      "missing_count": 1
+    },
+    "expiry": {
+      "deadline_kind": "half_item",
+      "deadline_epoch": 1797067500,
+      "deadline_iso": "2026-12-12T09:25:00Z",
+      "seconds_remaining": 400,
+      "due": false
+    }
+  },
+  "forbidden_tokens_scanned": [
+    "BK-751B8027",
+    "INT-76D7C985",
+    "baita",
+    "momo",
+    "qingyan",
+    "墨痕诗社",
+    "白塔胶片社",
+    "青檐影像社"
+  ]
+}
