@@ -181,6 +181,39 @@ python3 -m unittest discover -s tests -v
 
 测试全部使用临时目录，并包含真实子进程并发争抢单格的用例。
 
+## 校阅检索台（review_desk）：委托外借、缩权与翻页
+
+上传柜回答“谁能把件交进来”，**校阅检索台**回答“哪名外勤此刻能看哪些已投递成件、按什么顺序看、翻到了哪里”。两台各有各的文件锁与状态目录，检索台只通过上传柜自己的哈希与换线记录核来源，从不直接改柜内状态。
+
+### 可阅片段从哪里来
+
+- 只有上传柜中 `delivered` 且 `deliveries/` 成件文件哈希与 `package_sha256` 一致的件才能进目录；半件、占位、逾期件一律不可阅。
+- 每件保留单号（rid）、合法换线链（`reserved` + 持票 `migrated` 事件，断链或无授权证明直接拒收）、每段 `segment_sha256`；影像正文不回吐，用“合成影像短说明”代替。
+- 片名只能来自柜台登记的别名（`register-alias`）、单号和签收人；一个别名同一时间只能指一个单号。
+
+### 委托与在场职务
+
+- 外勤先 `register` 上岗取得私密 token；阅卷范围在每次 `open-commission` 时按 rid 清单单独授予，随委托调整。
+- `narrow` 只收窄不扩大（传入清单外的 rid 报 `DESK_VALIDATION_ERROR`）；`replace-officer` 在范围不变时换阅卷职务，旧职务的游标立即失效。
+- 委托有 TTL，过期后任何检索都报 `COMMISSION_EXPIRED`。
+
+### 检索、游标与页尾
+
+- `search` 返回首页命中、摘要、分面（通道/片段计数）和游标；`next-page` 凭游标续页。**游标不授权**，每次翻页都重新核对在场身份与当前外借范围。
+- 顺序固定为索引位次（无索引时为投递时间 + 单号），与查询词无关；换任何未授权片名，命中、顺序、页尾提示都不动。
+- 缩权落在两次翻页之间时：已承诺页的位置保持不变，被收回的 rid 在续页中以 `revoked_loans`/`revoked_notice` 明确告知，且新搜索再也命中不到。
+- 游标下若顺序、内容指纹或索引代际发生变化，分别报 `CURSOR_ORDER_DRIFT` / `CURSOR_CONTENT_DRIFT` / `CURSOR_INDEX_DRIFT`，要求重开检索，绝不静默混页。
+- 页尾用 `has_next_page` 与中文 `end_of_results_hint`（“已到本次委托可阅范围的页尾”）显式表达。
+
+### 今夜只重排一次索引
+
+- `reindex` 从实时成件重建一代阅卷索引（代际 0 → 1）；第二次重排报 `REINDEX_BUDGET_EXHAUSTED`。
+- 交付选择：本实现采用**逐次检索校实有效范围**——每次查询都重读上传柜并与当前外借清单求交，索引只固定顺序；因此重排额度用尽后，另一份确可阅读的旧请求用新索引、新检索照常服务，旧游标则按代际漂移规则拒绝。
+
+```bash
+python3 review_demo.py   # 18 项端到端断言，覆盖正常翻完、缩权、换职务、换词金丝雀、单次重排
+```
+
 ## 文件
 
 ```text
@@ -191,6 +224,14 @@ anon_station/
 ├── store.py        # 文件锁、原子 JSON、本地状态初始化
 ├── security.py     # HMAC token、指纹、0600 私钥/领位条
 └── errors.py
-demo.py             # 题目情景的端到端断言演示
-tests/              # unittest 行为与并发测试
+review_desk/
+├── cli.py          # 检索台命令层（desk-init/register/open-commission/narrow/...）
+├── catalog.py      # 从实际投递成件构建可核目录与换线链
+├── service.py      # 在场职务、委托外借、单次重排、检索游标与分面
+├── store.py        # 检索台独立文件锁、原子 JSON 与索引代际文件
+└── errors.py
+demo.py             # 上传柜题目情景的端到端断言演示
+review_demo.py      # 检索台委托/缩权/翻页/重排的端到端断言演示
+tests/              # unittest 行为与并发测试（共 22 个）
+reference-tree/     # 旧提交的 Git worktree 对照树（git worktree，非仓库内副本）
 ```

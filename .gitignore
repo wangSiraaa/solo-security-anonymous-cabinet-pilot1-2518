@@ -3,3 +3,6 @@ __pycache__/
 .pytest_cache/
 *.tmp
 /demo-run/
+/review-demo-run/
+# Sibling Git worktree holding the original commit for side-by-side comparison.
+/reference-tree/

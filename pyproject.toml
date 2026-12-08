@@ -13,4 +13,4 @@ dependencies = []
 anon-station = "anon_station.cli:main"
 
 [tool.setuptools]
-packages = ["anon_station"]
+packages = ["anon_station", "review_desk"]
